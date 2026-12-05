@@ -1,0 +1,352 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(docData) {
+      return isSignedIn() && docData.userId == request.auth.uid;
+    }
+
+    function isValidPessoaItem(item) {
+      return item is map
+        && item.keys().hasAll(['id', 'nome', 'documentoOuFuncao', 'vinculo'])
+        && item.keys().hasOnly(['id', 'nome', 'documentoOuFuncao', 'vinculo'])
+        && item.id is string && item.id.size() > 0 && item.id.size() <= 64
+        && item.nome is string && item.nome.size() > 0 && item.nome.size() <= 120
+        && item.documentoOuFuncao is string && item.documentoOuFuncao.size() <= 120
+        && item.vinculo is string && item.vinculo in ['Funcionário', 'Visitante', 'Motorista', 'Terceiro'];
+    }
+
+    function isValidVeiculoItem(item) {
+      return item is map
+        && item.keys().hasAll(['id', 'placa', 'modelo', 'cor', 'transportadora'])
+        && item.keys().hasOnly(['id', 'placa', 'modelo', 'cor', 'transportadora'])
+        && item.id is string && item.id.size() > 0 && item.id.size() <= 64
+        && item.placa is string && item.placa.size() > 0 && item.placa.size() <= 20
+        && item.modelo is string && item.modelo.size() <= 80
+        && item.cor is string && item.cor.size() <= 40
+        && item.transportadora is string && item.transportadora.size() <= 120;
+    }
+
+    function isValidMidiaItem(item) {
+      return item is map
+        && item.keys().hasAll(['id', 'url', 'storagePath', 'tipo', 'nomeArquivo', 'legenda'])
+        && item.keys().hasOnly(['id', 'url', 'storagePath', 'tipo', 'nomeArquivo', 'legenda'])
+        && item.id is string && item.id.size() > 0 && item.id.size() <= 64
+        && item.url is string && item.url.size() > 0 && item.url.size() <= 2000
+        && item.storagePath is string && item.storagePath.size() > 0 && item.storagePath.size() <= 500
+        && item.tipo is string && item.tipo in ['foto', 'video']
+        && item.nomeArquivo is string && item.nomeArquivo.size() > 0 && item.nomeArquivo.size() <= 255
+        && item.legenda is string && item.legenda.size() <= 300;
+    }
+
+    function isValidOcorrencia(data) {
+      return data.keys().hasAll([
+          'userId', 'protocolo', 'tipo', 'categoria', 'criticidade', 'status',
+          'dataHoraFato', 'dataHoraRegistro', 'local', 'turno', 'responsavel',
+          'oQueAconteceu', 'possivelRisco', 'oQueFoiFeito', 'desfechoPendencias',
+          'envolvidosPessoas', 'envolvidosVeiculos', 'midias', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'protocolo', 'tipo', 'categoria', 'criticidade', 'status',
+          'dataHoraFato', 'dataHoraRegistro', 'local', 'turno', 'responsavel',
+          'oQueAconteceu', 'possivelRisco', 'oQueFoiFeito', 'desfechoPendencias',
+          'envolvidosPessoas', 'envolvidosVeiculos', 'midias', 'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && isValidId(data.userId) && data.userId == request.auth.uid
+        && data.protocolo is string && data.protocolo.size() >= 5 && data.protocolo.size() <= 40
+        && data.protocolo.matches('^(RPO|RO)-[0-9]{4}-[0-9]{3,6}$')
+        && data.tipo is string && data.tipo in ['R.P.O', 'R.O']
+        && data.categoria is string && data.categoria.size() >= 1 && data.categoria.size() <= 120
+        && data.criticidade is string && data.criticidade in ['Baixa', 'Média', 'Alta', 'Crítica']
+        && data.status is string && data.status in ['Aberta', 'Em Tratativa', 'Aguardando Terceiro', 'Concluída']
+        && data.dataHoraFato is string && data.dataHoraFato.size() >= 10 && data.dataHoraFato.size() <= 32
+        && data.dataHoraRegistro is string && data.dataHoraRegistro.size() >= 10 && data.dataHoraRegistro.size() <= 32
+        && data.local is string && data.local.size() >= 1 && data.local.size() <= 160
+        && data.turno is string && data.turno.size() >= 1 && data.turno.size() <= 60
+        && data.responsavel is string && data.responsavel.size() >= 1 && data.responsavel.size() <= 120
+        && data.oQueAconteceu is string && data.oQueAconteceu.size() >= 1 && data.oQueAconteceu.size() <= 5000
+        && data.possivelRisco is string && data.possivelRisco.size() <= 3000
+        && data.oQueFoiFeito is string && data.oQueFoiFeito.size() >= 1 && data.oQueFoiFeito.size() <= 5000
+        && data.desfechoPendencias is string && data.desfechoPendencias.size() <= 3000
+        && data.envolvidosPessoas is list && data.envolvidosPessoas.size() <= 30
+        && (data.envolvidosPessoas.size() == 0 || isValidPessoaItem(data.envolvidosPessoas[0]))
+        && data.envolvidosVeiculos is list && data.envolvidosVeiculos.size() <= 20
+        && (data.envolvidosVeiculos.size() == 0 || isValidVeiculoItem(data.envolvidosVeiculos[0]))
+        && data.midias is list && data.midias.size() <= 30
+        && (data.midias.size() == 0 || isValidMidiaItem(data.midias[0]))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAlerta(data) {
+      return data.keys().hasAll([
+          'userId', 'ocorrenciaId', 'protocolo', 'tipo', 'categoria',
+          'local', 'responsavel', 'resumo', 'criticidade', 'lido',
+          'canal', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'ocorrenciaId', 'protocolo', 'tipo', 'categoria',
+          'local', 'responsavel', 'resumo', 'criticidade', 'lido',
+          'canal', 'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && isValidId(data.userId) && data.userId == request.auth.uid
+        && data.ocorrenciaId is string && isValidId(data.ocorrenciaId)
+        && data.protocolo is string && data.protocolo.size() >= 5 && data.protocolo.size() <= 40
+        && data.protocolo.matches('^(RPO|RO)-[0-9]{4}-[0-9]{3,6}$')
+        && data.tipo is string && data.tipo in ['R.P.O', 'R.O']
+        && data.categoria is string && data.categoria.size() >= 1 && data.categoria.size() <= 120
+        && data.local is string && data.local.size() >= 1 && data.local.size() <= 160
+        && data.responsavel is string && data.responsavel.size() >= 1 && data.responsavel.size() <= 120
+        && data.resumo is string && data.resumo.size() >= 1 && data.resumo.size() <= 500
+        && data.criticidade is string && data.criticidade == 'Crítica'
+        && data.lido is bool
+        && data.canal is string && data.canal in ['FCM', 'Navegador', 'FCM+Navegador']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFcmToken(data) {
+      return data.keys().hasAll(['userId', 'token', 'dispositivo', 'ativo', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'token', 'dispositivo', 'ativo', 'createdAt', 'updatedAt'])
+        && data.userId is string && isValidId(data.userId) && data.userId == request.auth.uid
+        && data.token is string && data.token.size() >= 10 && data.token.size() <= 512
+        && data.dispositivo is string && data.dispositivo.size() >= 1 && data.dispositivo.size() <= 160
+        && data.ativo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConferenciaItem(item) {
+      return item is map
+        && item.keys().hasAll(['status', 'observacao', 'fotoUrl', 'storagePath'])
+        && item.keys().hasOnly(['status', 'observacao', 'fotoUrl', 'storagePath'])
+        && item.status is string && item.status in ['OK', 'Atencao', 'Critico']
+        && item.observacao is string && item.observacao.size() <= 500
+        && item.fotoUrl is string && item.fotoUrl.size() <= 2000
+        && item.storagePath is string && item.storagePath.size() <= 500;
+    }
+
+    function isValidChecklistFoto(foto) {
+      return foto is map
+        && foto.keys().hasAll(['id', 'url', 'storagePath', 'nomeArquivo', 'legenda'])
+        && foto.keys().hasOnly(['id', 'url', 'storagePath', 'nomeArquivo', 'legenda'])
+        && foto.id is string && foto.id.size() > 0 && foto.id.size() <= 64
+        && foto.url is string && foto.url.size() > 0 && foto.url.size() <= 2000
+        && foto.storagePath is string && foto.storagePath.size() > 0 && foto.storagePath.size() <= 500
+        && foto.nomeArquivo is string && foto.nomeArquivo.size() > 0 && foto.nomeArquivo.size() <= 255
+        && foto.legenda is string && foto.legenda.size() <= 300;
+    }
+
+    function isValidChecklistOcorrencia(item) {
+      return item is map
+        && item.keys().hasAll(['id', 'hora', 'observacao', 'fotos'])
+        && item.keys().hasOnly(['id', 'hora', 'observacao', 'fotos'])
+        && item.id is string && item.id.size() > 0 && item.id.size() <= 64
+        && item.hora is string && item.hora.size() == 5 && item.hora.matches('^[0-9]{2}:[0-9]{2}$')
+        && item.observacao is string && item.observacao.size() >= 1 && item.observacao.size() <= 3000
+        && item.fotos is list && item.fotos.size() <= 15
+        && (item.fotos.size() == 0 || isValidChecklistFoto(item.fotos[0]));
+    }
+
+    function isValidChecklist(data) {
+      return data.keys().hasAll([
+          'userId', 'status', 'data', 'turno', 'postoTrabalho',
+          'condutor', 'veiculo', 'conferenciaInicial', 'ocorrencias',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'status', 'data', 'turno', 'postoTrabalho',
+          'condutor', 'veiculo', 'conferenciaInicial', 'ocorrencias',
+          'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && isValidId(data.userId) && data.userId == request.auth.uid
+        && data.status is string && data.status in ['em_andamento', 'finalizado']
+        && data.data is string && data.data.size() == 10 && data.data.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.turno is map
+        && data.turno.keys().hasAll(['tipo', 'horaInicio', 'horaTermino'])
+        && data.turno.keys().hasOnly(['tipo', 'horaInicio', 'horaTermino'])
+        && data.turno.tipo is string && data.turno.tipo in ['Diurno', 'Noturno']
+        && data.turno.horaInicio is string && data.turno.horaInicio.size() == 5 && data.turno.horaInicio.matches('^[0-9]{2}:[0-9]{2}$')
+        && data.turno.horaTermino is string && data.turno.horaTermino.size() == 5 && data.turno.horaTermino.matches('^[0-9]{2}:[0-9]{2}$')
+        && data.postoTrabalho is string && data.postoTrabalho.size() >= 1 && data.postoTrabalho.size() <= 160
+        && data.condutor is map
+        && data.condutor.keys().hasAll(['nome']) && data.condutor.keys().hasOnly(['nome'])
+        && data.condutor.nome is string && data.condutor.nome.size() >= 1 && data.condutor.nome.size() <= 120
+        && data.veiculo is map
+        && data.veiculo.keys().hasAll(['placa', 'kmInicial', 'kmFinal', 'totalUtilizado'])
+        && data.veiculo.keys().hasOnly(['placa', 'kmInicial', 'kmFinal', 'totalUtilizado'])
+        && data.veiculo.placa is string && data.veiculo.placa.size() >= 3 && data.veiculo.placa.size() <= 20
+        && data.veiculo.kmInicial is number && data.veiculo.kmInicial >= 0 && data.veiculo.kmInicial <= 9999999
+        && (
+          (data.veiculo.kmFinal == null && data.veiculo.totalUtilizado == null)
+          || (
+            data.veiculo.kmFinal is number
+            && data.veiculo.kmFinal >= data.veiculo.kmInicial
+            && data.veiculo.kmFinal <= 9999999
+            && data.veiculo.totalUtilizado is number
+            && data.veiculo.totalUtilizado >= 0
+            && float(data.veiculo.totalUtilizado) >= float(data.veiculo.kmFinal) - float(data.veiculo.kmInicial) - 0.02
+            && float(data.veiculo.totalUtilizado) <= float(data.veiculo.kmFinal) - float(data.veiculo.kmInicial) + 0.02
+          )
+        )
+        && data.conferenciaInicial is map
+        && data.conferenciaInicial.keys().hasAll(['pneus', 'iluminacao', 'freios', 'oleoAgua', 'documentacao'])
+        && data.conferenciaInicial.keys().hasOnly(['pneus', 'iluminacao', 'freios', 'oleoAgua', 'documentacao'])
+        && isValidConferenciaItem(data.conferenciaInicial.pneus)
+        && isValidConferenciaItem(data.conferenciaInicial.iluminacao)
+        && isValidConferenciaItem(data.conferenciaInicial.freios)
+        && isValidConferenciaItem(data.conferenciaInicial.oleoAgua)
+        && isValidConferenciaItem(data.conferenciaInicial.documentacao)
+        && data.ocorrencias is list && data.ocorrencias.size() <= 50
+        && (data.ocorrencias.size() == 0 || isValidChecklistOcorrencia(data.ocorrencias[0]))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /ocorrencias/{ocorrenciaId} {
+      allow get: if isSignedIn() && isValidId(ocorrenciaId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(ocorrenciaId)
+        && isValidOcorrencia(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(ocorrenciaId)
+        && isOwner(existing())
+        && isValidOcorrencia(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'tipo', 'protocolo', 'categoria', 'criticidade', 'status',
+            'dataHoraFato', 'dataHoraRegistro', 'local', 'turno', 'responsavel',
+            'oQueAconteceu', 'possivelRisco', 'oQueFoiFeito', 'desfechoPendencias',
+            'envolvidosPessoas', 'envolvidosVeiculos', 'midias', 'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['midias', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(ocorrenciaId) && existing().userId == request.auth.uid;
+    }
+
+    match /alertas/{alertaId} {
+      allow get: if isSignedIn() && isValidId(alertaId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(alertaId)
+        && isValidAlerta(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/ocorrencias/$(incoming().ocorrenciaId));
+
+      allow update: if isVerifiedUser()
+        && isValidId(alertaId)
+        && isOwner(existing())
+        && isValidAlerta(incoming())
+        && incoming().userId == existing().userId
+        && incoming().ocorrenciaId == existing().ocorrenciaId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['lido', 'updatedAt']);
+
+      allow delete: if isVerifiedUser() && isValidId(alertaId) && existing().userId == request.auth.uid;
+    }
+
+    match /fcmTokens/{tokenId} {
+      allow get: if isSignedIn() && isValidId(tokenId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(tokenId)
+        && isValidFcmToken(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(tokenId)
+        && isOwner(existing())
+        && isValidFcmToken(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['token', 'dispositivo', 'ativo', 'updatedAt']);
+
+      allow delete: if isVerifiedUser() && isValidId(tokenId) && existing().userId == request.auth.uid;
+    }
+
+    match /checklists/{checklistId} {
+      allow get: if isSignedIn() && isValidId(checklistId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(checklistId)
+        && isValidChecklist(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(checklistId)
+        && isOwner(existing())
+        && existing().status == 'em_andamento'
+        && isValidChecklist(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Ação 1: Atualização de cabeçalho, veículo, conferência inicial ou ocorrências durante o turno
+          (
+            incoming().status == 'em_andamento'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'data', 'turno', 'postoTrabalho', 'condutor', 'veiculo',
+              'conferenciaInicial', 'ocorrencias', 'updatedAt'
+            ])
+          )
+          // Ação 2: Lançamento/edição/remoção contínua exclusiva das ocorrências do turno
+          || (
+            incoming().status == 'em_andamento'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['ocorrencias', 'updatedAt'])
+          )
+          // Ação 3: Finalizar turno (trava status e valida kmFinal >= kmInicial)
+          || (
+            incoming().status == 'finalizado'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'data', 'turno', 'postoTrabalho', 'condutor', 'veiculo',
+              'conferenciaInicial', 'ocorrencias', 'status', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(checklistId) && existing().userId == request.auth.uid;
+    }
+  }
+}

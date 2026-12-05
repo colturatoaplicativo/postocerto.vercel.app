@@ -1,0 +1,6 @@
+{
+  "name": "SentinelLog — Registro de Ocorrências Operacionais",
+  "description": "Sistema responsivo em Dark Mode de alto contraste para registro de ocorrências operacionais de segurança, portaria e controle de pátio/balança (R.P.O e R.O) com Firebase e exportação em PDF.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

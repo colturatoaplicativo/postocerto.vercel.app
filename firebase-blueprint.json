@@ -1,0 +1,387 @@
+{
+  "entities": {
+    "Ocorrencia": {
+      "title": "Ocorrencia",
+      "description": "Registro operacional de segurança patrimonial, portaria e controle de pátio/balança (R.P.O ou R.O).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID do usuário autenticado proprietário do registro.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "protocolo": {
+          "type": "string",
+          "description": "Número do protocolo automático (ex: RPO-2026-001 ou RO-2026-001).",
+          "minLength": 5,
+          "maxLength": 40,
+          "pattern": "^(RPO|RO)-[0-9]{4}-[0-9]{3,6}$"
+        },
+        "tipo": {
+          "type": "string",
+          "description": "Tipo do relatório operacional.",
+          "enum": ["R.P.O", "R.O"]
+        },
+        "categoria": {
+          "type": "string",
+          "description": "Categoria operacional da ocorrência.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "criticidade": {
+          "type": "string",
+          "description": "Nível de criticidade da ocorrência.",
+          "enum": ["Baixa", "Média", "Alta", "Crítica"]
+        },
+        "status": {
+          "type": "string",
+          "description": "Status atual de tratativa da ocorrência.",
+          "enum": ["Aberta", "Em Tratativa", "Aguardando Terceiro", "Concluída"]
+        },
+        "dataHoraFato": {
+          "type": "string",
+          "description": "Data e hora em que o fato ocorreu (ISO local YYYY-MM-DDTHH:mm).",
+          "minLength": 10,
+          "maxLength": 32
+        },
+        "dataHoraRegistro": {
+          "type": "string",
+          "description": "Data e hora do registro da ocorrência (ISO local YYYY-MM-DDTHH:mm).",
+          "minLength": 10,
+          "maxLength": 32
+        },
+        "local": {
+          "type": "string",
+          "description": "Local, setor ou posto onde ocorreu o fato.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "turno": {
+          "type": "string",
+          "description": "Turno operacional do registro.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "responsavel": {
+          "type": "string",
+          "description": "Nome do operador ou responsável pelo registro.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "oQueAconteceu": {
+          "type": "string",
+          "description": "Descrição do que aconteceu (R.O) ou do que foi constatado (R.P.O).",
+          "minLength": 1,
+          "maxLength": 5000
+        },
+        "possivelRisco": {
+          "type": "string",
+          "description": "Possível risco envolvido (utilizado em R.P.O).",
+          "maxLength": 3000
+        },
+        "oQueFoiFeito": {
+          "type": "string",
+          "description": "Providências adotadas no atendimento.",
+          "minLength": 1,
+          "maxLength": 5000
+        },
+        "desfechoPendencias": {
+          "type": "string",
+          "description": "Desfecho, pendências ou recomendações.",
+          "maxLength": 3000
+        },
+        "envolvidosPessoas": {
+          "type": "array",
+          "description": "Lista de pessoas envolvidas (máximo 30 itens)."
+        },
+        "envolvidosVeiculos": {
+          "type": "array",
+          "description": "Lista de veículos envolvidos (máximo 20 itens)."
+        },
+        "midias": {
+          "type": "array",
+          "description": "Metadados das fotos e vídeos armazenados no Firebase Storage (máximo 30 itens)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de criação gerado no servidor (imutável)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de última atualização gerado no servidor."
+        }
+      },
+      "required": [
+        "userId",
+        "protocolo",
+        "tipo",
+        "categoria",
+        "criticidade",
+        "status",
+        "dataHoraFato",
+        "dataHoraRegistro",
+        "local",
+        "turno",
+        "responsavel",
+        "oQueAconteceu",
+        "possivelRisco",
+        "oQueFoiFeito",
+        "desfechoPendencias",
+        "envolvidosPessoas",
+        "envolvidosVeiculos",
+        "midias",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Alerta": {
+      "title": "Alerta",
+      "description": "Alerta imediato de supervisão gerado automaticamente quando uma ocorrência é criada com criticidade Crítica.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID do usuário autenticado.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "ocorrenciaId": {
+          "type": "string",
+          "description": "ID do documento de ocorrência vinculado.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "protocolo": {
+          "type": "string",
+          "description": "Protocolo da ocorrência crítica.",
+          "minLength": 5,
+          "maxLength": 40,
+          "pattern": "^(RPO|RO)-[0-9]{4}-[0-9]{3,6}$"
+        },
+        "tipo": {
+          "type": "string",
+          "description": "Tipo da ocorrência.",
+          "enum": ["R.P.O", "R.O"]
+        },
+        "categoria": {
+          "type": "string",
+          "description": "Categoria da ocorrência crítica.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "local": {
+          "type": "string",
+          "description": "Local ou posto da ocorrência crítica.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "responsavel": {
+          "type": "string",
+          "description": "Responsável pelo registro.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "resumo": {
+          "type": "string",
+          "description": "Resumo imediato para exibição na notificação push e painel de supervisão.",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "criticidade": {
+          "type": "string",
+          "description": "Nível de criticidade do alerta.",
+          "enum": ["Crítica"]
+        },
+        "lido": {
+          "type": "boolean",
+          "description": "Indica se a supervisão já acusou ciência do alerta."
+        },
+        "canal": {
+          "type": "string",
+          "description": "Canal de disparo configurado no dispositivo.",
+          "enum": ["FCM", "Navegador", "FCM+Navegador"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de criação gerado no servidor (imutável)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de última atualização gerado no servidor."
+        }
+      },
+      "required": [
+        "userId",
+        "ocorrenciaId",
+        "protocolo",
+        "tipo",
+        "categoria",
+        "local",
+        "responsavel",
+        "resumo",
+        "criticidade",
+        "lido",
+        "canal",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FcmToken": {
+      "title": "FcmToken",
+      "description": "Token de registro FCM do navegador/dispositivo para recebimento de alertas push da supervisão.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID do usuário autenticado proprietário do dispositivo.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "token": {
+          "type": "string",
+          "description": "Token FCM emitido pelo navegador.",
+          "minLength": 10,
+          "maxLength": 512
+        },
+        "dispositivo": {
+          "type": "string",
+          "description": "Identificação amigável do navegador/dispositivo.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "ativo": {
+          "type": "boolean",
+          "description": "Indica se as notificações push estão ativas neste dispositivo."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de registro gerado no servidor (imutável)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de última atualização gerado no servidor."
+        }
+      },
+      "required": [
+        "userId",
+        "token",
+        "dispositivo",
+        "ativo",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChecklistRonda": {
+      "title": "ChecklistRonda",
+      "description": "Checklist do Veículo de Ronda com controle de turno, quilometragem, conferência inicial e apontamentos contínuos de ocorrências durante o plantão.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID do usuário autenticado proprietário do checklist.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "status": {
+          "type": "string",
+          "description": "Status do turno do checklist.",
+          "enum": ["em_andamento", "finalizado"]
+        },
+        "data": {
+          "type": "string",
+          "description": "Data do plantão no formato YYYY-MM-DD.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "turno": {
+          "type": "object",
+          "description": "Dados do turno (tipo Diurno/Noturno, horaInicio, horaTermino)."
+        },
+        "postoTrabalho": {
+          "type": "string",
+          "description": "Posto de trabalho / perímetro de atuação.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "condutor": {
+          "type": "object",
+          "description": "Objeto com o nome do condutor/responsável pela ronda."
+        },
+        "veiculo": {
+          "type": "object",
+          "description": "Placa, kmInicial, kmFinal e totalUtilizado."
+        },
+        "conferenciaInicial": {
+          "type": "object",
+          "description": "Inspeção inicial dos itens do veículo (pneus, iluminacao, freios, oleoAgua, documentacao)."
+        },
+        "ocorrencias": {
+          "type": "array",
+          "description": "Apontamentos contínuos registrados ao longo do turno (máximo 50 itens)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de criação gerado no servidor (imutável)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de última atualização gerado no servidor."
+        }
+      },
+      "required": [
+        "userId",
+        "status",
+        "data",
+        "turno",
+        "postoTrabalho",
+        "condutor",
+        "veiculo",
+        "conferenciaInicial",
+        "ocorrencias",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/ocorrencias/{ocorrenciaId}": {
+      "schema": {
+        "$ref": "#/entities/Ocorrencia"
+      },
+      "description": "Coleção principal de ocorrências operacionais (R.P.O e R.O) isolada por userId."
+    },
+    "/alertas/{alertaId}": {
+      "schema": {
+        "$ref": "#/entities/Alerta"
+      },
+      "description": "Alertas críticos imediatos gerados automaticamente para a supervisão."
+    },
+    "/fcmTokens/{tokenId}": {
+      "schema": {
+        "$ref": "#/entities/FcmToken"
+      },
+      "description": "Tokens de dispositivo registrados via Firebase Cloud Messaging para notificações push."
+    },
+    "/checklists/{checklistId}": {
+      "schema": {
+        "$ref": "#/entities/ChecklistRonda"
+      },
+      "description": "Checklists de veículo de ronda com lançamento contínuo de ocorrências e fechamento de quilometragem."
+    }
+  }
+}
